@@ -117,6 +117,42 @@ test('after.always run even if before failed', t => {
 	});
 });
 
+test('cleanup runs before all tests and after all tests are done', t => {
+	t.plan(1);
+
+	const array = [];
+	return promiseEnd(new Runner({file: import.meta.url}), runner => {
+		runner.chain.cleanup(() => {
+			array.push('cleanup');
+		});
+
+		runner.chain('test', a => {
+			a.pass();
+			array.push('test');
+		});
+	}).then(() => {
+		t.strictSame(array, ['cleanup', 'test', 'cleanup']);
+	});
+});
+
+test('cleanup runs after a test failed', t => {
+	t.plan(1);
+
+	const array = [];
+	return promiseEnd(new Runner({file: import.meta.url}), runner => {
+		runner.chain.cleanup(() => {
+			array.push('cleanup');
+		});
+
+		runner.chain('test', () => {
+			array.push('test');
+			throw new Error('something went wrong');
+		});
+	}).then(() => {
+		t.strictSame(array, ['cleanup', 'test', 'cleanup']);
+	});
+});
+
 test('stop if before hooks failed', t => {
 	t.plan(1);
 
@@ -366,6 +402,47 @@ test('afterEach.always run even if beforeEach failed', t => {
 		});
 	}).then(() => {
 		t.strictSame(array, ['b']);
+	});
+});
+
+test('cleanupEach runs before and after each serial test', t => {
+	t.plan(1);
+
+	const array = [];
+	return promiseEnd(new Runner({file: import.meta.url}), runner => {
+		runner.chain.serial.cleanupEach(() => {
+			array.push('cleanupEach');
+		});
+
+		runner.chain.serial('c', a => {
+			a.pass();
+			array.push('c');
+		});
+
+		runner.chain.serial('d', a => {
+			a.pass();
+			array.push('d');
+		});
+	}).then(() => {
+		t.strictSame(array, ['cleanupEach', 'c', 'cleanupEach', 'cleanupEach', 'd', 'cleanupEach']);
+	});
+});
+
+test('cleanupEach runs after a test failed', t => {
+	t.plan(1);
+
+	const array = [];
+	return promiseEnd(new Runner({file: import.meta.url}), runner => {
+		runner.chain.serial.cleanupEach(() => {
+			array.push('cleanupEach');
+		});
+
+		runner.chain.serial('test', () => {
+			array.push('test');
+			throw new Error('something went wrong');
+		});
+	}).then(() => {
+		t.strictSame(array, ['cleanupEach', 'test', 'cleanupEach']);
 	});
 });
 

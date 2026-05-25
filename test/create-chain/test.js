@@ -130,13 +130,44 @@ test('conditional chains preserve hook access when skipped', t => {
 	t.notThrows(() => {
 		chain.skipIf(true).beforeEach('title', () => {});
 		chain.runIf(false).afterEach('title', () => {});
+		chain.skipIf(true).cleanup('title', () => {});
+		chain.runIf(false).cleanupEach('title', () => {});
 	});
 
-	t.is(calls.length, 2);
+	t.is(calls.length, 4);
 	t.is(calls[0].metadata.type, 'beforeEach');
 	t.is(calls[0].metadata.skipped, undefined);
 	t.is(calls[1].metadata.type, 'afterEach');
 	t.is(calls[1].metadata.skipped, undefined);
+	t.is(calls[2].metadata.type, 'cleanup');
+	t.is(calls[2].metadata.skipped, undefined);
+	t.is(calls[3].metadata.type, 'cleanupEach');
+	t.is(calls[3].metadata.skipped, undefined);
+});
+
+test('cleanup chains declare cleanup hooks', t => {
+	const {calls, chain} = createTestChain();
+
+	chain.cleanup('cleanup', () => {});
+	chain.cleanupEach('cleanupEach', () => {});
+	chain.serial.cleanup('serial cleanup', () => {});
+	chain.serial.cleanupEach('serial cleanupEach', () => {});
+	chain.cleanup.skip('skipped cleanup', () => {});
+	chain.cleanupEach.skip('skipped cleanupEach', () => {});
+
+	t.is(calls.length, 6);
+	t.is(calls[0].metadata.type, 'cleanup');
+	t.is(calls[0].metadata.skipped, undefined);
+	t.is(calls[1].metadata.type, 'cleanupEach');
+	t.is(calls[1].metadata.skipped, undefined);
+	t.is(calls[2].metadata.type, 'cleanup');
+	t.is(calls[2].metadata.serial, true);
+	t.is(calls[3].metadata.type, 'cleanupEach');
+	t.is(calls[3].metadata.serial, true);
+	t.is(calls[4].metadata.type, 'cleanup');
+	t.is(calls[4].metadata.skipped, true);
+	t.is(calls[5].metadata.type, 'cleanupEach');
+	t.is(calls[5].metadata.skipped, true);
 });
 
 test('conditional chains preserve root macro and meta access when skipped', t => {

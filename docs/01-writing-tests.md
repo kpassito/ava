@@ -178,7 +178,9 @@ AVA lets you register hooks that are run before and after your tests. This allow
 
 `test.beforeEach()` registers a hook to be run before each test in your test file. Similarly `test.afterEach()` registers a hook to be run after each test. Use `test.afterEach.always()` to register an after hook that is called even if other test hooks, or the test itself, fail.
 
-If a test is skipped with the `.skip` modifier, the respective `.beforeEach()`, `.afterEach()` and `.afterEach.always()` hooks are not run. Likewise, if all tests in a test file are skipped `.before()`, `.after()` and `.after.always()` hooks for the file are not run.
+`test.cleanup()` registers a hook to be run before all tests and again once your tests and other hooks complete. `test.cleanupEach()` does the same for each test, running before each test and again after each test, even if other test hooks or the test itself fail. These hooks are useful for cleanup code that can safely run against both clean and dirty state. Like `.always()` hooks, uncaught exceptions, unhandled rejections or timeouts may still prevent cleanup from running.
+
+If a test is skipped with the `.skip` modifier, the respective `.beforeEach()`, `.afterEach()`, `.afterEach.always()` and `.cleanupEach()` hooks are not run. Likewise, if all tests in a test file are skipped `.before()`, `.after()`, `.after.always()` and `.cleanup()` hooks for the file are not run.
 
 *You may not need to use `.afterEach.always()` hooks to clean up after a test.* You can use [`t.teardown()`](./02-execution-context.md#tteardownfn) to undo side-effects *within* a particular test. Or use [`registerCompletionHandler()`](./08-common-pitfalls.md#timeouts-because-a-file-failed-to-exit) to run cleanup code after AVA has completed its work.
 
@@ -223,6 +225,14 @@ test.afterEach.always(t => {
 	// This runs after each test and other test hooks, even if they failed
 });
 
+test.cleanup(t => {
+	// This runs before all tests and again after all tests are done
+});
+
+test.cleanupEach(t => {
+	// This runs before each test and again after each test is done
+});
+
 test('title', t => {
 	// Regular test
 });
@@ -258,9 +268,9 @@ test('context data is foo', t => {
 });
 ```
 
-If `.before()` hooks treat `t.context` as an object, a shallow copy is made and passed to `.beforeEach()` hooks and / or tests. Other types of values are passed as-is. The `.after()` and `.after.always()` hooks receive the original context value.
+If `.before()` hooks treat `t.context` as an object, a shallow copy is made and passed to `.beforeEach()` hooks and / or tests. Other types of values are passed as-is. The `.after()`, `.after.always()` and `.cleanup()` hooks receive the original context value.
 
-For `.beforeEach()`, `.afterEach()` and `.afterEach.always()` hooks the context is *not* shared between different tests, allowing you to set up data such that it will not leak to other tests.
+For `.beforeEach()`, `.afterEach()`, `.afterEach.always()` and `.cleanupEach()` hooks the context is *not* shared between different tests, allowing you to set up data such that it will not leak to other tests.
 
 By default `t.context` is an object but you can reassign it:
 

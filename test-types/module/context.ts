@@ -18,6 +18,14 @@ test.beforeEach(t => {
 	expectType<Context>(t.context);
 });
 
+test.cleanup(t => {
+	expectType<Context>(t.context);
+});
+
+test.cleanupEach(t => {
+	expectType<Context>(t.context);
+});
+
 // @ts-expect-error TS2769
 expectError(test('foo is bar', macro, 'bar')); // eslint-disable-line @typescript-eslint/no-confusing-void-expression
 
@@ -33,3 +41,5 @@ type Covariant = {
 const test2 = anyTest as TestFn<Covariant>;
 const hook = (_t: ExecutionContext<Context>) => {};
 test2.beforeEach(hook);
+test2.cleanup(hook);
+test2.cleanupEach(hook);
